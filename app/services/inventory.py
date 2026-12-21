@@ -9,7 +9,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from ..db import utc_now
+from ..db import to_utc_text, utc_now
 
 UNUSABLE_PASSWORD = "!"
 
@@ -53,19 +53,21 @@ def load_inventory(conn: sqlite3.Connection, path: Path) -> dict:
                     "INSERT INTO assets (asset_key, name, owner_user_id, criticality, authorised_from, authorised_until)"
                     " VALUES (?, ?, ?, ?, ?, ?)",
                     (a["asset_key"], a["name"], owner["id"], a["criticality"],
-                     a["authorised_from"], a["authorised_until"]),
+                     to_utc_text(a["authorised_from"]), to_utc_text(a["authorised_until"])),
                 )
                 asset_id = cur.lastrowid
                 created["assets"] += 1
             for addr in a.get("addresses", []):
+                valid_from = to_utc_text(addr["valid_from"])
+                valid_to = to_utc_text(addr["valid_to"]) if addr.get("valid_to") else None
                 exists = conn.execute(
                     "SELECT 1 FROM asset_addresses WHERE asset_id = ? AND address = ? AND valid_from = ?",
-                    (asset_id, addr["address"], addr["valid_from"]),
+                    (asset_id, addr["address"], valid_from),
                 ).fetchone()
                 if not exists:
                     conn.execute(
                         "INSERT INTO asset_addresses (asset_id, address, valid_from, valid_to) VALUES (?, ?, ?, ?)",
-                        (asset_id, addr["address"], addr["valid_from"], addr.get("valid_to")),
+                        (asset_id, addr["address"], valid_from, valid_to),
                     )
                     created["addresses"] += 1
 
@@ -75,7 +77,7 @@ def load_inventory(conn: sqlite3.Connection, path: Path) -> dict:
                 continue
             conn.execute(
                 "INSERT INTO assessments (assessment_key, scope_note, authorisation_ref, snapshot_at) VALUES (?, ?, ?, ?)",
-                (s["assessment_key"], s["scope_note"], s["authorisation_ref"], s["snapshot_at"]),
+                (s["assessment_key"], s["scope_note"], s["authorisation_ref"], to_utc_text(s["snapshot_at"])),
             )
             created["assessments"] += 1
     return created

@@ -16,6 +16,18 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
+def to_utc_text(value: str) -> str:
+    """Normalise an ISO-8601 time with an explicit zone to the stored UTC form.
+
+    Stored times are compared as text, so every one must use the same format.
+    A time without a zone is refused rather than guessed.
+    """
+    dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        raise ValueError(f"time {value!r} has no time zone")
+    return dt.astimezone(timezone.utc).isoformat()
+
+
 def connect(path) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path))
     conn.row_factory = sqlite3.Row
@@ -42,9 +54,15 @@ def migrate(conn: sqlite3.Connection) -> list[int]:
             continue
         script = sql_file.read_text(encoding="utf-8")
         # executescript commits first, so wrap the file in its own transaction.
-        conn.executescript(
-            "BEGIN;\n" + script +
-            f"\nINSERT INTO schema_version (version, applied_at) VALUES ({version}, '{utc_now()}');\nCOMMIT;"
-        )
+        try:
+            conn.executescript(
+                "BEGIN;\n" + script +
+                f"\nINSERT INTO schema_version (version, applied_at) VALUES ({version}, '{utc_now()}');\nCOMMIT;"
+            )
+        except sqlite3.Error:
+            # A failed migration must leave the database exactly as it was.
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
         applied.append(version)
     return applied

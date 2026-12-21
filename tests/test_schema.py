@@ -62,3 +62,15 @@ def test_decisions_are_append_only(loaded, stmt):
 def test_audit_events_are_append_only(loaded, stmt):
     with pytest.raises(sqlite3.IntegrityError, match="append-only"):
         loaded.execute(stmt)
+
+
+def test_failed_migration_rolls_back(tmp_path, monkeypatch):
+    bad_dir = tmp_path / "migrations"
+    bad_dir.mkdir()
+    (bad_dir / "0001_bad.sql").write_text("CREATE TABLE t1 (id INTEGER);\nCREATE TABLE t1 (id INTEGER);")
+    monkeypatch.setattr(db, "MIGRATIONS_DIR", bad_dir)
+    c = db.connect(tmp_path / "m.db")
+    with pytest.raises(sqlite3.OperationalError):
+        db.migrate(c)
+    assert db.current_version(c) == 0
+    assert c.execute("SELECT COUNT(*) FROM sqlite_master WHERE name = 't1'").fetchone()[0] == 0
