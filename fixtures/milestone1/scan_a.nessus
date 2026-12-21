@@ -1,0 +1,21 @@
+<?xml version="1.0" ?>
+<!-- SYNTHETIC FIXTURE. Hand-written to the Nessus v2 layout. Plugin IDs 9000xx are invented and do not exist in Nessus. -->
+<NessusClientData_v2>
+  <Report name="FIXTURE scan A">
+    <ReportHost name="192.0.2.10">
+      <HostProperties>
+        <tag name="host-ip">192.0.2.10</tag>
+        <tag name="HOST_START_TIMESTAMP">1799661600</tag>
+      </HostProperties>
+      <ReportItem port="0" svc_name="general" protocol="tcp" severity="0" pluginID="900000" pluginName="SYNTHETIC informational host note"/>
+      <ReportItem port="80" svc_name="www" protocol="tcp" severity="2" pluginID="900001" pluginName="SYNTHETIC outdated web server version banner"/>
+    </ReportHost>
+    <ReportHost name="192.0.2.99">
+      <HostProperties>
+        <tag name="host-ip">192.0.2.99</tag>
+        <tag name="HOST_START_TIMESTAMP">1799661600</tag>
+      </HostProperties>
+      <ReportItem port="22" svc_name="ssh" protocol="tcp" severity="2" pluginID="900002" pluginName="SYNTHETIC weak SSH configuration"/>
+    </ReportHost>
+  </Report>
+</NessusClientData_v2>
