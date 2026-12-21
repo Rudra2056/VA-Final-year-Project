@@ -1,0 +1,28 @@
+{
+  "_note": "SYNTHETIC FIXTURE. Pseudonymous users and assets, RFC 5737 documentation addresses. Not lab evidence and not part of the reference set.",
+  "users": [
+    {"username": "admin1", "roles": ["admin"]},
+    {"username": "analyst1", "roles": ["analyst"]},
+    {"username": "owner1", "roles": ["owner"]},
+    {"username": "auditor1", "roles": ["auditor"]}
+  ],
+  "assets": [
+    {
+      "asset_key": "AST-001",
+      "name": "Synthetic lab web server",
+      "owner": "owner1",
+      "criticality": "medium",
+      "authorised_from": "2027-01-01T00:00:00+00:00",
+      "authorised_until": "2027-03-31T23:59:59+00:00",
+      "addresses": [{"address": "192.0.2.10", "valid_from": "2027-01-01T00:00:00+00:00"}]
+    }
+  ],
+  "assessments": [
+    {
+      "assessment_key": "ASM-FIX-01",
+      "scope_note": "Synthetic fixture assessment for Milestone 1 tests.",
+      "authorisation_ref": "FIXTURE-ONLY",
+      "snapshot_at": "2027-01-11T10:00:00+00:00"
+    }
+  ]
+}

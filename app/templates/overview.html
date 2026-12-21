@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Assessments</h2>
+{% if not assessments %}
+  <p>No assessments are registered yet. Load an approved inventory with <code>flask --app app vc load-inventory FILE</code>.</p>
+{% endif %}
+{% for a in assessments %}
+<section aria-labelledby="a-{{ a.id }}">
+  <h3 id="a-{{ a.id }}">{{ a.assessment_key }}</h3>
+  <p class="muted">Snapshot {{ a.snapshot_at }} (UTC). {{ a.scope_note }}</p>
+  <table>
+    <caption class="muted">Source records and unique cases are counted separately. Linked duplicates are part of the observation total.</caption>
+    <tr><th scope="col">Measure</th><th scope="col">Count</th></tr>
+    <tr><td>Import batches</td><td>{{ a.counts.batches }}</td></tr>
+    <tr><td>Source observations accepted</td><td>{{ a.counts.observations }}</td></tr>
+    <tr><td>of which linked duplicates</td><td>{{ a.counts.linked_duplicates }}</td></tr>
+    <tr><td>Rejected rows</td><td>{{ a.counts.rejected_rows }}</td></tr>
+    <tr><td>Informational rows excluded</td><td>{{ a.counts.excluded_rows }}</td></tr>
+    <tr><td>Unique cases</td><td>{{ a.counts.unique_cases }}</td></tr>
+    <tr><td>Pending review (workflow state, not a verdict)</td><td>{{ a.counts.pending_review }}</td></tr>
+    <tr><td>Reviewed</td><td>{{ a.counts.reviewed }}</td></tr>
+    <tr><td>Verdict: confirmed</td><td>{{ a.counts.verdicts.confirmed }}</td></tr>
+    <tr><td>Verdict: false positive</td><td>{{ a.counts.verdicts.false_positive }}</td></tr>
+    <tr><td>Verdict: unverified</td><td>{{ a.counts.verdicts.unverified }}</td></tr>
+  </table>
+</section>
+{% endfor %}
+{% endblock %}

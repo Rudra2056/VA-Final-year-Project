@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+instance/
+*.db
+*.db-wal
+*.db-shm
+# The filled ground-truth answer key is sealed and must never be committed.
+reference_set/
+*_SEALED*
