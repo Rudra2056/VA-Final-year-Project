@@ -1,0 +1,13 @@
+<?xml version="1.0" ?>
+<!-- SYNTHETIC FIXTURE. A second report repeating the same warning for the same service and snapshot. -->
+<NessusClientData_v2>
+  <Report name="FIXTURE scan B">
+    <ReportHost name="192.0.2.10">
+      <HostProperties>
+        <tag name="host-ip">192.0.2.10</tag>
+        <tag name="HOST_START_TIMESTAMP">1799676000</tag>
+      </HostProperties>
+      <ReportItem port="80" svc_name="www" protocol="tcp" severity="2" pluginID="900001" pluginName="SYNTHETIC outdated web server version banner"/>
+    </ReportHost>
+  </Report>
+</NessusClientData_v2>
