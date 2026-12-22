@@ -123,8 +123,8 @@ def test_oversized_file_is_refused(loaded):
                               imported_by="analyst1", max_bytes=10)
 
 
-@pytest.mark.parametrize("user", ["owner1", "auditor1", "nobody"])
-def test_only_analyst_or_admin_can_import(loaded, user):
+@pytest.mark.parametrize("user", ["admin1", "owner1", "auditor1", "nobody"])
+def test_only_an_analyst_can_import(loaded, user):
     with pytest.raises(PermissionError):
         run(loaded, FIXTURES / "scan_a.nessus", user=user)
     assert loaded.execute("SELECT COUNT(*) FROM import_batches").fetchone()[0] == 0

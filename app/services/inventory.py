@@ -1,9 +1,9 @@
 """Load an approved inventory (users, assets, addresses, assessments) from JSON.
 
-Sprint 0 has no admin forms yet, so the inventory arrives as a reviewed JSON
-file. Loading is idempotent: an existing key is left unchanged, never overwritten.
+There is no asset form yet, so the inventory arrives as a reviewed JSON file.
+Loading is idempotent: an existing key is left unchanged, never overwritten.
 Users created here get an unusable password marker ("!"), so nobody can log in
-with them until a password is set through the Sprint 2 account tools.
+with them until a password is set with `vc set-password` or by an administrator.
 """
 import json
 import sqlite3
@@ -23,6 +23,8 @@ def load_inventory(conn: sqlite3.Connection, path: Path) -> dict:
             row = conn.execute("SELECT id FROM users WHERE username = ?", (u["username"],)).fetchone()
             if row:
                 continue
+            if len(u.get("roles", [])) != 1:
+                raise ValueError(f"user {u['username']}: give exactly one role")
             cur = conn.execute(
                 "INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)",
                 (u["username"], UNUSABLE_PASSWORD, now),

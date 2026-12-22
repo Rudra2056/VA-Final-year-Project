@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · VulnChronix</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="gate">
+  <section class="cover">
+    <div class="brand">VulnChronix</div>
+    <p class="slogan">Evidence first, then the verdict.</p>
+    <p class="lead">Private lab instance. Only approved assets are in scope, and every sign-in and verdict is written to the audit log.</p>
+  </section>
+  <main>{% include "_flash.html" %}{% block content %}{% endblock %}</main>
+</body>
+</html>

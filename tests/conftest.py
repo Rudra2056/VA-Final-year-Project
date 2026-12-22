@@ -4,9 +4,10 @@ from pathlib import Path
 import pytest
 
 from app import create_app, db
-from app.services import inventory
+from app.services import accounts, imports, inventory
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "milestone1"
+PASSWORD = "correct horse battery"
 
 
 @pytest.fixture
@@ -25,12 +26,37 @@ def loaded(conn):
 
 @pytest.fixture
 def app(tmp_path):
-    application = create_app({"TESTING": True, "DATABASE": str(tmp_path / "web.db")})
+    application = create_app({"TESTING": True, "SECRET_KEY": "test", "WTF_CSRF_ENABLED": False,
+                              "DATABASE": str(tmp_path / "web.db")})
     with application.app_context():
         c = application.get_db()
         db.migrate(c)
         inventory.load_inventory(c, FIXTURES / "inventory.json")
+        for name in ("admin1", "analyst1", "owner1", "auditor1"):
+            accounts.set_password_cli(c, name, PASSWORD)
+        accounts.create_user_cli(c, "owner2", PASSWORD, "owner")  # owns nothing
     return application
+
+
+@pytest.fixture
+def scanned(app):
+    """The web app with both Milestone 1 scans imported: one case, two observations."""
+    with app.app_context():
+        for name in ("scan_a.nessus", "scan_b.nessus"):
+            imports.import_nessus(app.get_db(), data=(FIXTURES / name).read_bytes(), file_name=name,
+                                  assessment_key="ASM-FIX-01", imported_by="analyst1", max_bytes=10**6)
+    return app
+
+
+def sign_in(app, username, password=PASSWORD):
+    client = app.test_client()
+    client.sign_in_response = client.post("/login", data={"username": username, "password": password})
+    return client
+
+
+def query(app, sql, *args):
+    with app.app_context():
+        return app.get_db().execute(sql, args).fetchall()
 
 
 def nessus_xml(hosts: list[tuple[str, str | None, list[tuple]]], report="TEST report") -> bytes:

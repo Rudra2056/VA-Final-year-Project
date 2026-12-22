@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Assets and scope{% endblock %}
+{% block content %}
+<section class="stack">
+  <h1>Approved assets</h1>
+  <p class="lead">Only these assets are in scope, and only inside their approval dates. Rows for any other address are rejected at import.</p>
+</section>
+{% if assets %}
+<div class="scroll" tabindex="0" role="region" aria-label="Approved assets"><table>
+  <thead><tr><th scope="col">Asset</th><th scope="col">Address</th><th scope="col">Owner</th><th scope="col">Importance</th><th scope="col">Approved from (UTC)</th><th scope="col">Approval ends (UTC)</th></tr></thead>
+  <tbody>{% for a in assets %}<tr><td>{{ a.asset_key }}<br><span class="small">{{ a.name }}</span></td><td>{{ a.addresses or 'None' }}</td><td>{{ a.owner }}</td><td>{{ a.criticality|capitalize }}</td><td>{{ a.authorised_from|utc }}</td><td>{{ a.authorised_until|utc }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p>No asset is registered.</p>{% endif %}
+<p class="small">Assets are added from the reviewed inventory file with <code>flask --app app vc load-inventory FILE</code>.</p>
+{% endblock %}

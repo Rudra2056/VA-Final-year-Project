@@ -1,0 +1,101 @@
+{
+  "_note": "SYNTHETIC DEMONSTRATION DATA. Invented users, assets and RFC 5737 addresses. Not lab evidence and never part of the evaluation.",
+  "users": [
+    {
+      "username": "admin.01",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "username": "analyst.01",
+      "roles": [
+        "analyst"
+      ]
+    },
+    {
+      "username": "owner.web",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "username": "owner.db",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "username": "auditor.01",
+      "roles": [
+        "auditor"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "asset_key": "DEMO-WEB-01",
+      "name": "Synthetic web server",
+      "owner": "owner.web",
+      "criticality": "high",
+      "authorised_from": "2026-12-01T00:00:00+00:00",
+      "authorised_until": "2027-03-31T23:59:59+00:00",
+      "addresses": [
+        {
+          "address": "192.0.2.10",
+          "valid_from": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "asset_key": "DEMO-DB-01",
+      "name": "Synthetic database server",
+      "owner": "owner.db",
+      "criticality": "high",
+      "authorised_from": "2026-12-01T00:00:00+00:00",
+      "authorised_until": "2027-03-31T23:59:59+00:00",
+      "addresses": [
+        {
+          "address": "192.0.2.20",
+          "valid_from": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "asset_key": "DEMO-FS-01",
+      "name": "Synthetic file server",
+      "owner": "owner.db",
+      "criticality": "medium",
+      "authorised_from": "2026-12-01T00:00:00+00:00",
+      "authorised_until": "2027-03-31T23:59:59+00:00",
+      "addresses": [
+        {
+          "address": "192.0.2.30",
+          "valid_from": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "asset_key": "DEMO-FW-01",
+      "name": "Synthetic gateway",
+      "owner": "owner.web",
+      "criticality": "medium",
+      "authorised_from": "2026-12-01T00:00:00+00:00",
+      "authorised_until": "2027-03-31T23:59:59+00:00",
+      "addresses": [
+        {
+          "address": "192.0.2.1",
+          "valid_from": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    }
+  ],
+  "assessments": [
+    {
+      "assessment_key": "ASM-DEMO-01",
+      "scope_note": "Synthetic demonstration assessment. Every figure on screen is invented.",
+      "authorisation_ref": "DEMO-ONLY",
+      "snapshot_at": "2026-12-10T10:00:00+00:00"
+    }
+  ]
+}

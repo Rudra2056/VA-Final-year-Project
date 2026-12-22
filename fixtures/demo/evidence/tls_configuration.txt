@@ -1,0 +1,3 @@
+SYNTHETIC EVIDENCE, invented for the demonstration.
+Captured 2026-12-10 12:00 UTC
+enabled_protocols = OLD, CURRENT

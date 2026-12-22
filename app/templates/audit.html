@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "_pages.html" import pager %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<section class="stack"><h1>Audit log</h1><p class="lead">{{ total }} events, newest first. Events cannot be edited or deleted through the application.</p></section>
+<div class="scroll" tabindex="0" role="region" aria-label="Audit events"><table>
+  <thead><tr><th scope="col">Time (UTC)</th><th scope="col">User</th><th scope="col">Event</th><th scope="col">Record</th><th scope="col">Detail</th></tr></thead>
+  <tbody>{% for e in events %}<tr><td class="nowrap">{{ e.at|utc }}</td><td>{{ e.username or 'Not signed in' }}</td><td>{{ e.event_type|replace('_', ' ')|capitalize }}</td><td>{{ e.entity|replace('_', ' ') }}{% if e.entity_id %} {{ e.entity_id }}{% endif %}</td><td><code>{{ e.detail or '' }}</code></td></tr>{% endfor %}</tbody>
+</table></div>
+{{ pager('admin.audit', page, pages) }}
+{% endblock %}

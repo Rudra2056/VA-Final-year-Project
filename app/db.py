@@ -44,6 +44,11 @@ def current_version(conn: sqlite3.Connection) -> int:
     return row[0] or 0
 
 
+def latest_version() -> int:
+    """The newest migration shipped with this code."""
+    return max(int(p.name[:4]) for p in MIGRATIONS_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+
+
 def migrate(conn: sqlite3.Connection) -> list[int]:
     """Apply every migration newer than the recorded version. Returns versions applied."""
     applied = []

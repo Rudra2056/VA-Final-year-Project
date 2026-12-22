@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Import a scan{% endblock %}
+{% block content %}
+<section class="stack">
+  <h1>Import a scan</h1>
+  <p class="lead">Upload a Nessus file you have already produced in the authorised lab. VulnChronix reads the file. It never runs a scan.</p>
+</section>
+{% if result %}
+<section class="panel" role="status">
+  <h2>{{ 'This file was already imported' if result.repeat_of_batch_id else 'Import ' ~ result.batch_id ~ ' finished' }}</h2>
+  <dl>
+    <dt>Rows in the file</dt><dd>{{ result.total }}</dd>
+    <dt>Accepted</dt><dd>{{ result.accepted }}, including {{ result.duplicate }} linked duplicate{{ '' if result.duplicate == 1 else 's' }}</dd>
+    <dt>Rejected</dt><dd>{{ result.rejected }}{% for reason, n in result.reasons.items() %}{{ ': ' if loop.first else ', ' }}{{ reason|replace('_', ' ') }} ({{ n }}){% endfor %}</dd>
+    <dt>Informational</dt><dd>{{ result.excluded }} excluded</dd>
+    <dt>Already imported</dt><dd>{{ result.already_imported }}</dd>
+    <dt>New cases</dt><dd>{{ result.new_cases }}, all pending review</dd>
+  </dl>
+  <p><a href="{{ url_for('cases.register', assessment=chosen, verdict='pending') }}">Review pending cases</a></p>
+</section>
+{% endif %}
+{% if assessments %}
+<form method="post" enctype="multipart/form-data" class="panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="assessment">Assessment</label><select id="assessment" name="assessment" required>{% for a in assessments %}<option value="{{ a.assessment_key }}"{% if a.assessment_key == chosen %} selected{% endif %}>{{ a.assessment_key }}, snapshot {{ a.snapshot_at|utc }} UTC</option>{% endfor %}</select></div>
+  <div class="field"><label for="file">Nessus v2 file (.nessus), up to 20 MB</label><input id="file" name="file" type="file" accept=".nessus,.xml" required></div>
+  <div><button>Import file</button></div>
+  <p class="small">Rows for unknown or expired assets are rejected. Importing the same file twice adds nothing.</p>
+</form>
+{% else %}<p>No assessment is registered yet. Load the approved inventory first.</p>{% endif %}
+{% endblock %}

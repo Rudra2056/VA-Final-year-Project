@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_pages.html" import pager %}
+{% block title %}Cases{% endblock %}
+{% block content %}
+<section class="stack">
+  <h1>{{ 'Cases on your assets' if actor.role == 'owner' else 'Case register' }}</h1>
+  <p class="lead">Each case is one asset, one condition and one assessment. A scanner warning is only a report until an analyst has recorded a verdict.</p>
+</section>
+<form method="get" role="search" class="row">
+  <div class="field full"><label for="q">Search</label><input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Case ID, condition, plugin or asset"></div>
+  <div class="field"><label for="assessment">Assessment</label><select id="assessment" name="assessment"><option value="">All</option>{% for x in choices.assessments %}<option{% if x == filters.assessment %} selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="asset">Asset</label><select id="asset" name="asset"><option value="">All</option>{% for x in choices.assets %}<option{% if x.asset_key == filters.asset %} selected{% endif %}>{{ x.asset_key }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="verdict">Verdict</label><select id="verdict" name="verdict"><option value="">Any, or pending</option><option value="pending"{% if filters.verdict == 'pending' %} selected{% endif %}>Pending review</option>{% for k, v in verdicts.items() %}<option value="{{ k }}"{% if k == filters.verdict %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="observed_from">Last observed from</label><input id="observed_from" name="observed_from" type="date" value="{{ filters.observed_from }}"></div>
+  <div class="field"><label for="observed_to">Last observed to</label><input id="observed_to" name="observed_to" type="date" value="{{ filters.observed_to }}"></div>
+  <button>Apply</button>
+  {% if active %}<a class="button quiet" href="{{ url_for('cases.register') }}">Clear</a>{% endif %}
+</form>
+<p class="small" role="status">{{ result.total }} of {{ result.visible }} case{{ '' if result.visible == 1 else 's' }} match{{ 'es' if result.total == 1 else '' }}.</p>
+{% if result.rows %}
+<div class="scroll" tabindex="0" role="region" aria-label="Cases"><table>
+  <thead><tr><th scope="col">Case</th><th scope="col">Condition</th><th scope="col">Asset and service</th><th scope="col">Reported severity</th><th scope="col" class="num">Sources</th><th scope="col">Verdict</th><th scope="col">Last observed (UTC)</th></tr></thead>
+  <tbody>{% for r in result.rows %}<tr>
+    <td class="nowrap"><a href="{{ url_for('cases.detail', case_id=r.id) }}"><strong>{{ r.case_key }}</strong></a></td>
+    <td>{{ r.condition_title }}</td><td class="nowrap">{{ r.asset_key }}<br><span class="small">{{ r.service_context }}</span></td>
+    <td>{{ (r.severity or 'unknown')|capitalize }}</td><td class="num">{{ r.sources }}</td>
+    <td><span class="verdict {{ r.verdict or 'pending' }}">{{ verdicts.get(r.verdict, 'Pending review') }}</span></td>
+    <td class="nowrap">{{ r.last_observed|utc }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{{ pager('cases.register', result.page, result.pages, active) }}
+{% elif result.visible %}<p>No case matches these filters. Change or clear them to see more.</p>
+{% else %}<p>There are no cases yet.{% if actor.can('import_scan') %} <a href="{{ url_for('cases.import_scan') }}">Import a scan file</a> to create some.{% endif %}</p>{% endif %}
+{% endblock %}

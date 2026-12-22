@@ -1,28 +1,59 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Assessments</h2>
-{% if not assessments %}
-  <p>No assessments are registered yet. Load an approved inventory with <code>flask --app app vc load-inventory FILE</code>.</p>
-{% endif %}
-{% for a in assessments %}
-<section aria-labelledby="a-{{ a.id }}">
-  <h3 id="a-{{ a.id }}">{{ a.assessment_key }}</h3>
-  <p class="muted">Snapshot {{ a.snapshot_at }} (UTC). {{ a.scope_note }}</p>
-  <table>
-    <caption class="muted">Source records and unique cases are counted separately. Linked duplicates are part of the observation total.</caption>
-    <tr><th scope="col">Measure</th><th scope="col">Count</th></tr>
-    <tr><td>Import batches</td><td>{{ a.counts.batches }}</td></tr>
-    <tr><td>Source observations accepted</td><td>{{ a.counts.observations }}</td></tr>
-    <tr><td>of which linked duplicates</td><td>{{ a.counts.linked_duplicates }}</td></tr>
-    <tr><td>Rejected rows</td><td>{{ a.counts.rejected_rows }}</td></tr>
-    <tr><td>Informational rows excluded</td><td>{{ a.counts.excluded_rows }}</td></tr>
-    <tr><td>Unique cases</td><td>{{ a.counts.unique_cases }}</td></tr>
-    <tr><td>Pending review (workflow state, not a verdict)</td><td>{{ a.counts.pending_review }}</td></tr>
-    <tr><td>Reviewed</td><td>{{ a.counts.reviewed }}</td></tr>
-    <tr><td>Verdict: confirmed</td><td>{{ a.counts.verdicts.confirmed }}</td></tr>
-    <tr><td>Verdict: false positive</td><td>{{ a.counts.verdicts.false_positive }}</td></tr>
-    <tr><td>Verdict: unverified</td><td>{{ a.counts.verdicts.unverified }}</td></tr>
-  </table>
+{% if not a %}
+<h1>No assessment is registered yet</h1>
+<p class="lead">Load the approved inventory first: <code>flask --app app vc load-inventory FILE</code></p>
+{% else %}
+<form method="get" class="row">
+  <div class="field"><label for="assessment">Assessment</label>
+    <select id="assessment" name="assessment">{% for x in assessments %}<option{% if x.id == a.id %} selected{% endif %}>{{ x.assessment_key }}</option>{% endfor %}</select></div>
+  <button class="quiet">Show</button>
+  <p class="small">Snapshot {{ a.snapshot_at|utc }} UTC. {{ a.scope_note }}</p>
+</form>
+
+<section class="stack">
+  <h1>{{ c.unique_cases }} unique case{{ '' if c.unique_cases == 1 else 's' }} from {{ c.observations }} source observation{{ '' if c.observations == 1 else 's' }}</h1>
+  <p class="lead">{{ c.reviewed }} reviewed, {{ c.pending_review }} waiting for an analyst. Source records and unique cases are counted separately, and linked duplicates stay inside the observation total.</p>
 </section>
-{% endfor %}
+
+<section class="intake" aria-label="Import totals">
+  <div class="tile">Source observations<span class="figure">{{ c.observations }}</span>accepted from {{ c.batches }} import{{ '' if c.batches == 1 else 's' }}</div>
+  <div class="tile">Linked duplicates<span class="figure">{{ c.linked_duplicates }}</span>source IDs kept</div>
+  <div class="tile">Rejected rows<span class="figure">{{ c.rejected_rows }}</span>{% for r in reasons %}{{ r.reason_code|replace('_', ' ') }}: {{ r.n }}{{ ', ' if not loop.last }}{% else %}none{% endfor %}</div>
+  <div class="tile">Informational rows<span class="figure">{{ c.excluded_rows }}</span>excluded, not warnings</div>
+  <div class="tile dark">Unique cases<span class="figure">{{ c.unique_cases }}</span>{{ c.observations }} − {{ c.linked_duplicates }} duplicates</div>
+</section>
+
+<div class="two">
+  <section class="panel">
+    <h2>Review status</h2>
+    <p><a href="{{ url_for('cases.register', assessment=a.assessment_key, verdict='pending') }}">{{ c.pending_review }} pending review</a> <span class="small">(a workflow state, not a verdict)</span></p>
+    {% for key, label in [('confirmed', 'Confirmed'), ('false_positive', 'False positive'), ('unverified', 'Unverified')] %}
+    <div>
+      <div class="row between"><a href="{{ url_for('cases.register', assessment=a.assessment_key, verdict=key) }}">{{ label }}</a><strong>{{ c.verdicts[key] }} of {{ c.reviewed }}</strong></div>
+      <svg class="bar" aria-hidden="true"><rect class="track" width="100%" height="12" rx="6"/>{% if c.verdicts[key] %}<rect class="{{ key }}" width="{{ (100 * c.verdicts[key] / c.reviewed)|round(1) }}%" height="12" rx="6"/>{% endif %}</svg>
+    </div>
+    {% endfor %}
+    <p class="small">Each bar is a share of the {{ c.reviewed }} reviewed case{{ '' if c.reviewed == 1 else 's' }}. This is a count of false positives, not a false-positive rate.</p>
+  </section>
+  <section class="stack">
+    <h2>Asset coverage</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="Asset coverage"><table>
+      <thead><tr><th scope="col">Asset</th><th scope="col" class="num">Cases</th><th scope="col">Last observed (UTC)</th></tr></thead>
+      <tbody>{% for r in coverage %}<tr><td>{{ r.asset_key }}<br><span class="small">{{ r.name }}</span></td><td class="num">{{ r.cases }}</td><td>{% if r.last_observed %}{{ r.last_observed|utc }}{% else %}<strong>Nothing observed</strong>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="small">An asset with nothing observed is a coverage gap. It does not show that the asset has no vulnerabilities.</p>
+  </section>
+</div>
+
+<section class="stack">
+  <h2>Imports</h2>
+  {% if imports %}
+  <div class="scroll" tabindex="0" role="region" aria-label="Imports"><table>
+    <thead><tr><th scope="col">Received (UTC)</th><th scope="col">File</th><th scope="col">By</th><th scope="col" class="num">Rows</th><th scope="col" class="num">Accepted</th><th scope="col" class="num">Rejected</th><th scope="col" class="num">Excluded</th><th scope="col" class="num">Already imported</th></tr></thead>
+    <tbody>{% for b in imports %}<tr><td class="nowrap">{{ b.received_at|utc }}</td><td>{{ b.file_name }}{% if b.repeat_of_batch_id %}<br><span class="small">Repeat of import {{ b.repeat_of_batch_id }}</span>{% endif %}</td><td>{{ b.username }}</td><td class="num">{{ b.rows_total }}</td><td class="num">{{ b.rows_accepted }}</td><td class="num">{{ b.rows_rejected }}</td><td class="num">{{ b.rows_excluded }}</td><td class="num">{{ b.rows_already_imported }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>No scan file has been imported for this assessment.</p>{% endif %}
+</section>
+{% endif %}
 {% endblock %}
