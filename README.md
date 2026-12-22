@@ -71,14 +71,6 @@ case pending review, 1 rejected row (`unknown_asset`), 1 informational row exclu
 
 The database lives in `instance/vulnchronix.db`, which is ignored by Git.
 
-## Tests
-
-```bash
-python -m pytest -q
-```
-
-Tests use a fresh temporary database each time and make no network calls.
-
 ## Layout
 
 | Path | Layer | Purpose |
