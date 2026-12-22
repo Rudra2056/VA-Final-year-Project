@@ -36,7 +36,7 @@
       </form>
     </div>
   </div>
-  <main id="main">
+  <main id="main"{% block main_attrs %}{% endblock %}>
     {% include "_flash.html" %}
     {% block content %}{% endblock %}
   </main>

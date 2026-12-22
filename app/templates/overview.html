@@ -1,51 +1,112 @@
 {% extends "base.html" %}
+{% block main_attrs %} class="board"{% endblock %}
+{% macro fig(value, size='') %}<span class="figure {{ size }}">{% if value is none %}<span aria-hidden="true">—</span><span class="hidden">No data yet</span>{% else %}{{ value }}{% endif %}</span>{% endmacro %}
+{% macro n(key) %}{{ fig(c[key] if c else none) }}{% endmacro %}
+{% macro axis(chart) %}{% for t in chart.ticks %}<line class="grid" x1="34" x2="{{ chart.width }}" y1="{{ t.y }}" y2="{{ t.y }}"/>{% if c %}<text x="27" y="{{ t.y + 4 }}" text-anchor="end">{{ t.label }}</text>{% endif %}{% endfor %}{% endmacro %}
+{% macro columns(chart, summary) %}<svg class="chart" viewBox="0 0 {{ chart.width }} 164" role="img" aria-label="{{ summary }}">{{ axis(chart) }}
+  {% for b in chart.bars %}<rect class="{{ b.css }}" x="{{ b.x }}" y="{{ b.y }}" width="36" height="{{ b.h }}"/>{% endfor %}
+  {% for l in chart.labels %}<text x="{{ l.x }}" y="158" text-anchor="middle">{{ l.text }}</text>{% if l.total %}<text class="value" x="{{ l.x }}" y="{{ l.y }}" text-anchor="middle">{{ l.total }}</text>{% endif %}{% endfor %}</svg>{% endmacro %}
+{% macro dial(title) %}<section class="card">
+  <h2>{{ title }}</h2>
+  <svg class="dial" viewBox="0 0 200 112" aria-hidden="true"><path class="ring" d="M20 100 A80 80 0 0 1 180 100"/><text class="value" x="100" y="92" text-anchor="middle">—</text></svg>
+  <p class="small"><strong>Not measured yet.</strong> Needs the labelled reference set.</p>
+</section>{% endmacro %}
 {% block content %}
-{% if not a %}
-<h1>No assessment is registered yet</h1>
-<p class="lead">Load the approved inventory first: <code>flask --app app vc load-inventory FILE</code></p>
-{% else %}
+<div class="row between">
+  <section class="stack">
+    <h1>Assessment dashboard</h1>
+    {% if c %}<p class="lead">{{ c.unique_cases }} unique case{{ '' if c.unique_cases == 1 else 's' }} from {{ c.observations }} source observation{{ '' if c.observations == 1 else 's' }}. {{ c.reviewed }} reviewed, {{ c.pending_review }} waiting for an analyst.</p>
+    {% elif a %}<p class="lead">No scan file has been imported for this assessment.</p>
+    {% else %}<p class="lead">No assessment is registered yet. Load your approved inventory first.</p>{% endif %}
+  </section>
+  {% if not c %}<p class="status">No results yet</p>{% endif %}
+</div>
+{% if assessments|length > 1 %}
 <form method="get" class="row">
   <div class="field"><label for="assessment">Assessment</label>
     <select id="assessment" name="assessment">{% for x in assessments %}<option{% if x.id == a.id %} selected{% endif %}>{{ x.assessment_key }}</option>{% endfor %}</select></div>
   <button class="quiet">Show</button>
-  <p class="small">Snapshot {{ a.snapshot_at|utc }} UTC. {{ a.scope_note }}</p>
 </form>
+{% endif %}
 
-<section class="stack">
-  <h1>{{ c.unique_cases }} unique case{{ '' if c.unique_cases == 1 else 's' }} from {{ c.observations }} source observation{{ '' if c.observations == 1 else 's' }}</h1>
-  <p class="lead">{{ c.reviewed }} reviewed, {{ c.pending_review }} waiting for an analyst. Source records and unique cases are counted separately, and linked duplicates stay inside the observation total.</p>
-</section>
+<div class="dash">
+  <section class="card">
+    <h2>Assessment</h2>
+    <dl>
+      <div><dt>ID</dt><dd>{{ a.assessment_key if a else '—' }}</dd></div>
+      <div><dt>Snapshot (UTC)</dt><dd>{% if a %}{{ a.snapshot_at|utc }}{% else %}—{% endif %}</dd></div>
+      <div><dt>Approved assets</dt><dd>{{ coverage|length if a else '—' }}</dd></div>
+    </dl>
+    {% if a %}<p class="small">{{ a.scope_note }}</p>{% endif %}
+  </section>
 
-<section class="intake" aria-label="Import totals">
-  <div class="tile">Source observations<span class="figure">{{ c.observations }}</span>accepted from {{ c.batches }} import{{ '' if c.batches == 1 else 's' }}</div>
-  <div class="tile">Linked duplicates<span class="figure">{{ c.linked_duplicates }}</span>source IDs kept</div>
-  <div class="tile">Rejected rows<span class="figure">{{ c.rejected_rows }}</span>{% for r in reasons %}{{ r.reason_code|replace('_', ' ') }}: {{ r.n }}{{ ', ' if not loop.last }}{% else %}none{% endfor %}</div>
-  <div class="tile">Informational rows<span class="figure">{{ c.excluded_rows }}</span>excluded, not warnings</div>
-  <div class="tile dark">Unique cases<span class="figure">{{ c.unique_cases }}</span>{{ c.observations }} − {{ c.linked_duplicates }} duplicates</div>
-</section>
+  <section class="card">
+    <h2>Source records</h2>
+    <div class="pair">
+      <div><p>{{ n('observations') }}Observations</p><p>{{ n('linked_duplicates') }}Linked duplicates</p></div>
+      <p class="callout">{{ n('unique_cases') }}Unique cases</p>
+    </div>
+  </section>
 
-<div class="two">
-  <section class="panel">
-    <h2>Review status</h2>
-    <p><a href="{{ url_for('cases.register', assessment=a.assessment_key, verdict='pending') }}">{{ c.pending_review }} pending review</a> <span class="small">(a workflow state, not a verdict)</span></p>
-    {% for key, label in [('confirmed', 'Confirmed'), ('false_positive', 'False positive'), ('unverified', 'Unverified')] %}
-    <div>
-      <div class="row between"><a href="{{ url_for('cases.register', assessment=a.assessment_key, verdict=key) }}">{{ label }}</a><strong>{{ c.verdicts[key] }} of {{ c.reviewed }}</strong></div>
-      <svg class="bar" aria-hidden="true"><rect class="track" width="100%" height="12" rx="6"/>{% if c.verdicts[key] %}<rect class="{{ key }}" width="{{ (100 * c.verdicts[key] / c.reviewed)|round(1) }}%" height="12" rx="6"/>{% endif %}</svg>
+  <section class="card">
+    <h2>Rows not imported</h2>
+    <p>{{ n('rejected_rows') }}Rejected{% if reasons %} <span class="small">({% for r in reasons %}{{ r.reason_code|replace('_', ' ') }}: {{ r.n }}{{ ', ' if not loop.last }}{% endfor %})</span>{% endif %}</p>
+    <p>{{ n('excluded_rows') }}Informational, not warnings</p>
+  </section>
+
+  <section class="card tall">
+    <h2>Analyst verdicts</h2>
+    {% for key, label, icon in [('confirmed', 'Confirmed', '✓'), ('false_positive', 'False positive', '✕'), ('unverified', 'Unverified', '?')] %}
+    <div class="outcome">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="{{ key }}" cx="24" cy="24" r="24"/><text x="24" y="32" text-anchor="middle">{{ icon }}</text></svg>
+      <p>{{ fig(c.verdicts[key] if c else none, 'big') }}{% if c %}<a href="{{ url_for('cases.register', assessment=a.assessment_key, verdict=key) }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</p>
     </div>
     {% endfor %}
-    <p class="small">Each bar is a share of the {{ c.reviewed }} reviewed case{{ '' if c.reviewed == 1 else 's' }}. This is a count of false positives, not a false-positive rate.</p>
+    <p class="small">{% if c %}Out of {{ c.reviewed }} reviewed case{{ '' if c.reviewed == 1 else 's' }}. {% endif %}These are counts, not a false-positive rate.</p>
   </section>
-  <section class="stack">
-    <h2>Asset coverage</h2>
-    <div class="scroll" tabindex="0" role="region" aria-label="Asset coverage"><table>
-      <thead><tr><th scope="col">Asset</th><th scope="col" class="num">Cases</th><th scope="col">Last observed (UTC)</th></tr></thead>
-      <tbody>{% for r in coverage %}<tr><td>{{ r.asset_key }}<br><span class="small">{{ r.name }}</span></td><td class="num">{{ r.cases }}</td><td>{% if r.last_observed %}{{ r.last_observed|utc }}{% else %}<strong>Nothing observed</strong>{% endif %}</td></tr>{% endfor %}</tbody>
-    </table></div>
-    <p class="small">An asset with nothing observed is a coverage gap. It does not show that the asset has no vulnerabilities.</p>
+
+  <section class="card">
+    <h2>Review progress</h2>
+    <div class="pair">
+      <svg class="donut" viewBox="0 0 100 100" aria-hidden="true"><circle class="ring" cx="50" cy="50" r="40"/>{% if c and c.reviewed %}<circle class="ring done" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="{{ (100 * c.reviewed / c.unique_cases)|round(2) }} 100" transform="rotate(-90 50 50)"/>{% endif %}</svg>
+      <div><p>{{ n('reviewed') }}<span class="key done"></span>Reviewed</p>
+      <p>{{ n('pending_review') }}<span class="key"></span>{% if c %}<a href="{{ url_for('cases.register', assessment=a.assessment_key, verdict='pending') }}">Pending</a>{% else %}Pending{% endif %}</p></div>
+    </div>
+  </section>
+  {{ dial('Precision after review') }}
+  {{ dial('Recall after review') }}
+
+  <section class="card wide">
+    <h2>Verdicts by asset</h2>
+    {% set summary %}{% for r in by_asset %}{{ r.asset_key }}: {{ r.confirmed }} confirmed, {{ r.false_positive }} false positive, {{ r.unverified }} unverified. {% else %}No data yet{% endfor %}{% endset %}
+    {{ columns(asset_chart, summary) }}
+    <p class="small legend"><span><span class="key confirmed"></span>Confirmed</span> <span><span class="key false_positive"></span>False positive</span> <span><span class="key unverified"></span>Unverified</span></p>
+  </section>
+  <section class="card wide">
+    <h2>Cases by reported severity</h2>
+    {% set summary %}{% for k, v in severity.items() %}{{ k }}: {{ v }}. {% else %}No data yet{% endfor %}{% endset %}
+    {{ columns(severity_chart, summary) }}
+    <p class="small">The scanner's highest rating for each case. Not a verdict or a priority.</p>
+  </section>
+  <section class="card wide">
+    <h2>Cases reviewed over time</h2>
+    {% set summary %}{% for p in review_chart.points %}{{ p.text }}: {{ p.total }}. {% else %}No data yet{% endfor %}{% endset %}
+    <svg class="chart" viewBox="0 0 340 164" role="img" aria-label="{{ summary }}">{{ axis(review_chart) }}
+      <polyline class="trend" points="{{ review_chart.line }}"/>
+      {% for p in review_chart.points %}<circle class="cases" cx="{{ p.x }}" cy="{{ p.y }}" r="4"/>{% if loop.first or loop.last %}<text x="{{ p.x }}" y="158" text-anchor="middle">{{ p.text }}</text><text class="value" x="{{ p.x }}" y="{{ p.y - 9 }}" text-anchor="middle">{{ p.total }}</text>{% endif %}{% endfor %}</svg>
+    <p class="small">Running total by UTC day of each case's first verdict.</p>
   </section>
 </div>
 
+{% if a %}
+<section class="stack">
+  <h2>Asset coverage</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Asset coverage"><table>
+    <thead><tr><th scope="col">Asset</th><th scope="col" class="num">Cases</th><th scope="col">Last observed (UTC)</th></tr></thead>
+    <tbody>{% for r in coverage %}<tr><td>{{ r.asset_key }}<br><span class="small">{{ r.name }}</span></td><td class="num">{{ r.cases if c else '—' }}</td><td>{% if r.last_observed %}{{ r.last_observed|utc }}{% else %}<strong>Nothing observed</strong>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="small">An asset with nothing observed is a coverage gap. It does not show that the asset has no vulnerabilities.</p>
+</section>
 <section class="stack">
   <h2>Imports</h2>
   {% if imports %}

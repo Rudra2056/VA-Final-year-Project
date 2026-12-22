@@ -82,3 +82,56 @@ def test_imported_text_is_escaped(scanned):
     client = sign_in(scanned, "analyst1")
     for url in ("/cases", "/cases/1"):
         assert "<script>x" not in client.get(url).get_data(as_text=True)
+
+
+def test_overview_without_data_shows_dashes_not_zeros(tmp_path):
+    from app.services import accounts
+    app = create_app({"TESTING": True, "SECRET_KEY": "t", "WTF_CSRF_ENABLED": False, "DATABASE": str(tmp_path / "e.db")})
+    with app.app_context():
+        db.migrate(app.get_db())
+        accounts.create_user_cli(app.get_db(), "admin1", "correct horse battery", "admin")
+    html = sign_in(app, "admin1").get("/").get_data(as_text=True)
+    assert "No results yet" in html and "No assessment is registered yet" in html
+    figures = re.findall(r'<span class="figure[^>]*>(.*?)</span>', html)
+    assert len(figures) == 10 and all("—" in f for f in figures)
+
+
+def test_registered_assessment_without_an_import_is_not_shown_as_zero(app):
+    html = sign_in(app, "analyst1").get("/").get_data(as_text=True)
+    assert "ASM-FIX-01" in html and "No results yet" in html
+    assert all("—" in f for f in re.findall(r'<span class="figure[^>]*>(.*?)</span>', html))
+
+
+def test_dashboard_charts_match_the_database(tmp_path):
+    from app.services import demo, metrics
+    app = create_app({"TESTING": True, "SECRET_KEY": "t", "DATABASE": str(tmp_path / "d.db")})
+    with app.app_context():
+        conn = app.get_db()
+        db.migrate(conn)
+        demo.load(conn, tmp_path / "evidence", 10**6)
+        a = metrics.overview(conn)[-1]
+        c, rows = a["counts"], metrics.verdicts_by_asset(conn, a["id"])
+        for verdict in metrics.VERDICTS:
+            assert sum(r[verdict] for r in rows) == c["verdicts"][verdict]
+        assert sum(r["pending"] for r in rows) == c["pending_review"]
+        assert sum(metrics.cases_by_severity(conn, a["id"]).values()) == c["unique_cases"]
+        # The demo revises one verdict; the running total must still count that case once.
+        assert metrics.first_reviews_by_day(conn, a["id"])[-1][1] == c["reviewed"]
+
+
+def test_dashboard_never_claims_precision_or_recall_and_has_no_inline_style(scanned):
+    html = sign_in(scanned, "analyst1").get("/").get_data(as_text=True)
+    assert html.count("Not measured yet") == 2
+    assert "style=" not in html and "<style" not in html and "<script" not in html
+
+
+def test_chart_geometry():
+    from app.web import charts
+    assert [charts.axis_max(n) for n in (0, 1, 4, 5, 9, 60, 81)] == [4, 4, 4, 8, 20, 80, 200]
+    chart = charts.columns([("A", [("confirmed", 1), ("unverified", 3)]), ("B", [("confirmed", 0)])])
+    assert sum(b["h"] for b in chart["bars"]) == charts.HEIGHT      # 4 of 4 fills the axis
+    named = charts.columns([(f"ASSET-NAME-{i}", []) for i in range(5)])
+    assert named["labels"][1]["x"] - named["labels"][0]["x"] >= 7 * len("ASSET-NAME-0")  # labels do not overlap
+    line = charts.running_total([("2027-01-01", 1), ("2027-01-02", 2), ("2027-01-11", 4)])["points"]
+    assert line[1]["x"] - line[0]["x"] < line[2]["x"] - line[1]["x"]  # calendar spacing
+    assert charts.running_total([])["points"] == []

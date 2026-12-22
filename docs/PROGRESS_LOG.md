@@ -43,3 +43,11 @@ Not done or not verified:
 * Assets are still registered from the inventory file, not from a form (FR-01 partial).
 * Accessibility was checked by screenshot at 360 and 1,280 pixels, not with a screen reader or a full audit (NFR-05 open).
 * HTTPS and performance have not been tested (NFR-02, NFR-04 open).
+
+## 22 December 2026: Overview dashboard
+
+* The Overview is now a dark dashboard: source records, rows not imported, verdict totals, review progress, verdicts by asset, cases by reported severity and cases reviewed over time (FR-14).
+* Charts are SVG drawn on the server (`app/web/charts.py`), so the security policy did not change and no JavaScript was added.
+* Until a scan is imported the page shows dashes, not zeros.
+* Precision and recall say "Not measured yet". They need the labelled reference set and the evaluation script, neither of which exists.
+* Checked with synthetic data at 360 and 1,280 pixels. Not checked with real lab data or a screen reader.
