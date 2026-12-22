@@ -54,11 +54,11 @@ def import_nessus(conn: sqlite3.Connection, *, data: bytes, file_name: str, asse
         raise LookupError(f"unknown assessment {assessment_key!r}")
     user = conn.execute(
         "SELECT u.id FROM users u JOIN user_roles r ON r.user_id = u.id"
-        " WHERE u.username = ? AND u.is_active = 1 AND r.role IN ('analyst','admin') AND r.revoked_at IS NULL",
+        " WHERE u.username = ? AND u.is_active = 1 AND r.role = 'analyst' AND r.revoked_at IS NULL",
         (imported_by,),
     ).fetchone()
     if user is None:
-        raise PermissionError(f"user {imported_by!r} is not an active analyst or admin")
+        raise PermissionError(f"user {imported_by!r} is not an active analyst")
 
     sha = hashlib.sha256(data).hexdigest()
     now = utc_now()

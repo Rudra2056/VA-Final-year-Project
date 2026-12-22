@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Users and roles{% endblock %}
+{% block content %}
+<section class="stack">
+  <h1>Users and roles</h1>
+  <p class="lead">Administrators manage accounts but cannot record verdicts, so nobody both runs the system and judges the evidence.</p>
+</section>
+<div class="scroll" tabindex="0" role="region" aria-label="Users"><table>
+  <thead><tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Owns</th><th scope="col">Status</th><th scope="col">Last sign-in (UTC)</th><th scope="col">Manage</th></tr></thead>
+  <tbody>{% for u in users %}<tr>
+    <td>{{ u.username }}</td><td>{{ roles.get(u.role, 'None') }}</td><td>{{ u.assets or 'None' }}</td>
+    <td>{{ 'Disabled' if not u.is_active else 'No password yet' if u.no_password else 'Must change password' if u.must_change_password else 'Active' }}</td>
+    <td class="nowrap">{{ u.last_login_at|utc if u.last_login_at else 'Never' }}</td>
+    <td>{% if u.id == actor.id %}<span class="small">Your account</span>{% else %}<details><summary>Manage {{ u.username }}</summary>
+      <div class="stack">
+      <form method="post" action="{{ url_for('admin.role', user_id=u.id) }}" class="row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field grow"><label for="role-{{ u.id }}">Role</label><select id="role-{{ u.id }}" name="role">{% for k, v in roles.items() %}<option value="{{ k }}"{% if k == u.role %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        <button class="quiet">Save role</button></form>
+      <form method="post" action="{{ url_for('admin.reset', user_id=u.id) }}" class="row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field grow"><label for="pw-{{ u.id }}">Temporary password</label><input id="pw-{{ u.id }}" name="password" type="password" autocomplete="new-password" minlength="{{ min_length }}" required></div>
+        <button class="quiet">Reset password</button></form>
+      <form method="post" action="{{ url_for('admin.active', user_id=u.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="active" value="{{ 0 if u.is_active else 1 }}">
+        <button class="quiet">{{ 'Disable account' if u.is_active else 'Enable account' }}</button></form>
+      </div></details>{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+<section class="panel">
+  <h2>Add an account</h2>
+  <form method="post" class="row" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field grow"><label for="username">Username</label><input id="username" name="username" autocapitalize="none" required></div>
+    <div class="field grow"><label for="role">Role</label><select id="role" name="role" required><option value="">Choose a role</option>{% for k, v in roles.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    <div class="field grow"><label for="password">Temporary password, at least {{ min_length }} characters</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="{{ min_length }}" required></div>
+    <button>Create account</button>
+  </form>
+</section>
+<section class="stack">
+  <h2>What each role can do</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Role permissions"><table>
+    <thead><tr><th scope="col">Action</th>{% for v in roles.values() %}<th scope="col">{{ v }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for key, label in labels.items() %}<tr><th scope="row">{{ label }}</th>{% for r in roles %}<td>{% if r not in permissions[key] %}<span class="small">No</span>{% elif key == 'view_cases' and r == 'owner' %}Own assets only{% else %}Yes{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="small">This table is read from the rules the server checks on every request.</p>
+</section>
+{% endblock %}

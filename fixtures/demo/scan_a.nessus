@@ -1,0 +1,39 @@
+<?xml version="1.0" ?>
+<!-- SYNTHETIC DEMONSTRATION FILE. Plugin IDs 9100xx are invented and do not exist in Nessus. -->
+<NessusClientData_v2>
+  <Report name="DEMO scan A">
+    <ReportHost name="192.0.2.10">
+      <HostProperties>
+        <tag name="host-ip">192.0.2.10</tag>
+        <tag name="HOST_START_TIMESTAMP">1796896800</tag>
+      </HostProperties>
+      <ReportItem port="0" svc_name="general" protocol="tcp" severity="0" pluginID="910000" pluginName="SYNTHETIC informational host note"/>
+      <ReportItem port="22" svc_name="ssh" protocol="tcp" severity="2" pluginID="910001" pluginName="SYNTHETIC SSH server version warning"/>
+      <ReportItem port="443" svc_name="www" protocol="tcp" severity="2" pluginID="910002" pluginName="SYNTHETIC old TLS protocol enabled"/>
+      <ReportItem port="80" svc_name="www" protocol="tcp" severity="2" pluginID="910006" pluginName="SYNTHETIC outdated web server banner"/>
+    </ReportHost>
+    <ReportHost name="192.0.2.20">
+      <HostProperties>
+        <tag name="host-ip">192.0.2.20</tag>
+        <tag name="HOST_START_TIMESTAMP">1796896800</tag>
+      </HostProperties>
+      <ReportItem port="0" svc_name="general" protocol="tcp" severity="0" pluginID="910000" pluginName="SYNTHETIC informational host note"/>
+      <ReportItem port="5432" svc_name="postgresql" protocol="tcp" severity="3" pluginID="910003" pluginName="SYNTHETIC database server version warning"/>
+      <ReportItem port="443" svc_name="www" protocol="tcp" severity="1" pluginID="910004" pluginName="SYNTHETIC self-signed certificate"/>
+    </ReportHost>
+    <ReportHost name="192.0.2.30">
+      <HostProperties>
+        <tag name="host-ip">192.0.2.30</tag>
+        <tag name="HOST_START_TIMESTAMP">1796896800</tag>
+      </HostProperties>
+      <ReportItem port="445" svc_name="cifs" protocol="tcp" severity="3" pluginID="910005" pluginName="SYNTHETIC old file sharing protocol enabled"/>
+    </ReportHost>
+    <ReportHost name="192.0.2.77">
+      <HostProperties>
+        <tag name="host-ip">192.0.2.77</tag>
+        <tag name="HOST_START_TIMESTAMP">1796896800</tag>
+      </HostProperties>
+      <ReportItem port="80" svc_name="www" protocol="tcp" severity="2" pluginID="910006" pluginName="SYNTHETIC outdated web server banner"/>
+    </ReportHost>
+  </Report>
+</NessusClientData_v2>

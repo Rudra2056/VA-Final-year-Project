@@ -3,21 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}VulnChronix{% endblock %}</title>
-  <style>
-    :root { color-scheme: light dark; --fg:#1b1f24; --bg:#fff; --muted:#59636e; --line:#d0d7de; }
-    @media (prefers-color-scheme: dark) { :root { --fg:#e6edf3; --bg:#0d1117; --muted:#9198a1; --line:#30363d; } }
-    body { font-family: system-ui, sans-serif; color: var(--fg); background: var(--bg); margin: 0 auto; max-width: 1100px; padding: 1.5rem; }
-    header { border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
-    table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
-    th, td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; }
-    th { font-weight: 600; }
-    .muted { color: var(--muted); font-size: .9rem; }
-  </style>
+  <title>{% block title %}Overview{% endblock %} · VulnChronix</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <header><h1>VulnChronix</h1><p class="muted">Evidence-based vulnerability case register. Sprint 0 build, read-only.</p></header>
-  <main>{% block content %}{% endblock %}</main>
-  <footer class="muted">App {{ app_version }}, schema v{{ schema_version }}. All times are UTC.</footer>
+<a class="skip" href="#main">Skip to content</a>
+{% macro nav(endpoint, label, active) %}<a href="{{ url_for(endpoint) }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
+{% set here = request.endpoint or '' %}
+<div class="app">
+  <div class="side">
+    <div class="brand">VulnChronix</div>
+    <nav aria-label="Main">
+      {% if actor.can('view_overview') %}{{ nav('overview.index', 'Overview', here == 'overview.index') }}{% endif %}
+      {{ nav('cases.register', 'My cases' if actor.role == 'owner' else 'Network VA', here in ('cases.register', 'cases.detail', 'cases.add_evidence', 'cases.decide')) }}
+      {% if actor.can('import_scan') %}{{ nav('cases.import_scan', 'Import a scan', here == 'cases.import_scan') }}{% endif %}
+      {% if actor.can('view_assets') %}{{ nav('admin.assets', 'Assets and scope', here == 'admin.assets') }}{% endif %}
+      {% if actor.can('manage_users') %}{{ nav('admin.users', 'Users and roles', here == 'admin.users') }}{% endif %}
+      {% if actor.can('view_audit') %}{{ nav('admin.audit', 'Audit log', here == 'admin.audit') }}{% endif %}
+      {% if actor.role == 'analyst' %}
+      <span>Intelligence <small>Not built yet</small></span>
+      <span>Remediation <small>Not built yet</small></span>
+      <span>Evaluation <small>Not built yet</small></span>
+      <span>Reporting <small>Not built yet</small></span>
+      {% endif %}
+    </nav>
+    <div class="who">
+      Signed in as<br><strong>{{ actor.username }}</strong>, {{ actor.role_label }}<br>
+      <a href="{{ url_for('session.password') }}">Change password</a>
+      <form method="post" action="{{ url_for('session.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="link">Sign out</button>
+      </form>
+    </div>
+  </div>
+  <main id="main"{% block main_attrs %}{% endblock %}>
+    {% include "_flash.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
 </body>
 </html>

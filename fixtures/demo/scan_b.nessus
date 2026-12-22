@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<!-- SYNTHETIC DEMONSTRATION FILE. Plugin IDs 9100xx are invented and do not exist in Nessus. -->
+<NessusClientData_v2>
+  <Report name="DEMO scan B">
+    <ReportHost name="192.0.2.10">
+      <HostProperties>
+        <tag name="host-ip">192.0.2.10</tag>
+        <tag name="HOST_START_TIMESTAMP">1796911200</tag>
+      </HostProperties>
+      <ReportItem port="22" svc_name="ssh" protocol="tcp" severity="2" pluginID="910001" pluginName="SYNTHETIC SSH server version warning"/>
+      <ReportItem port="443" svc_name="www" protocol="tcp" severity="2" pluginID="910002" pluginName="SYNTHETIC old TLS protocol enabled"/>
+    </ReportHost>
+    <ReportHost name="192.0.2.30">
+      <HostProperties>
+        <tag name="host-ip">192.0.2.30</tag>
+        <tag name="HOST_START_TIMESTAMP">1796911200</tag>
+      </HostProperties>
+      <ReportItem port="445" svc_name="cifs" protocol="tcp" severity="3" pluginID="910005" pluginName="SYNTHETIC old file sharing protocol enabled"/>
+      <ReportItem port="445" svc_name="cifs" protocol="tcp" severity="2" pluginID="910007" pluginName="SYNTHETIC file share signing not required"/>
+    </ReportHost>
+    <ReportHost name="192.0.2.77">
+      <HostProperties>
+        <tag name="host-ip">192.0.2.77</tag>
+        <tag name="HOST_START_TIMESTAMP">1796911200</tag>
+      </HostProperties>
+      <ReportItem port="22" svc_name="ssh" protocol="tcp" severity="2" pluginID="910001" pluginName="SYNTHETIC SSH server version warning"/>
+    </ReportHost>
+  </Report>
+</NessusClientData_v2>

@@ -34,3 +34,22 @@ There is no working database yet, so no migration has been run against real data
 Before any future migration on a working database: copy it with the SQLite online
 backup API, record `schema_version` and row counts, run the migration on the copy,
 compare counts, then apply. Rollback means restoring the copy.
+
+## Migration 0002: sign-in and evidence review
+
+`0002_accounts_and_review.sql` only adds columns, triggers and indexes.
+
+| Change | Reason |
+| --- | --- |
+| `users`: `failed_logins`, `locked_until`, `last_login_at`, `session_epoch`, `must_change_password` | Lock an account after five wrong passwords, end old sessions after a reset, and make a user replace a password that somebody else chose (FR-18). |
+| `evidence`: `title`, `original_name`, `added_at` | Show what the evidence is. The stored file has a random name. |
+| `decisions`: `missing_evidence`, `follow_up_user_id`, with a trigger | An unverified verdict must say what is missing and who follows it up (CLAUDE.md section 6). |
+| Append-only triggers on `evidence` and `decision_evidence` | A verdict is only as reliable as the evidence it cites. |
+| One active role per user (unique index) | An administrator cannot also be the analyst on one account. |
+
+**Before upgrading a database that matters:** stop the site, copy `vulnchronix.db` and
+its `vulnchronix_evidence` folder, then run `vc init-db`. A test upgrades a version 1
+database and checks that rows and links survive. The upgrade stops and changes nothing
+if an account has two active roles; revoke one first.
+
+**Rollback:** stop the site and put the copied files back. There is no down-migration.

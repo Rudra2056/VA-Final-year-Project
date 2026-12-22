@@ -1,0 +1,2 @@
+SYNTHETIC EVIDENCE, invented for the demonstration.
+2026-12-02 08:14:10 UTC upgrade ssh-server example-1.0 -> example-1.0+vendorfix1

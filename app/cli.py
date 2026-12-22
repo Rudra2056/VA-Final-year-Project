@@ -1,6 +1,9 @@
-"""Command-line tools. Sprint 0 writes only through these commands.
+"""Command-line tools for setup and for work that does not need a browser.
 
     flask --app app vc init-db
+    flask --app app vc create-user NAME --role admin
+    flask --app app vc set-password NAME
+    flask --app app vc load-demo
     flask --app app vc load-inventory fixtures/milestone1/inventory.json
     flask --app app vc import-nessus --assessment ASM-LAB-01 --user analyst1 FILE.nessus
     flask --app app vc counts
@@ -13,7 +16,8 @@ from flask.cli import with_appcontext
 
 from . import db
 from .collection.nessus import InvalidScanFile
-from .services import imports, inventory, metrics
+from .services import accounts, demo, imports, inventory, metrics
+from .services.auth import ROLES
 
 
 @click.group()
@@ -68,3 +72,45 @@ def counts_cmd():
     """Print the same totals the overview page shows."""
     for a in metrics.overview(current_app.get_db()):
         click.echo(f"{a['assessment_key']}: {a['counts']}")
+
+
+@vc.command("create-user")
+@click.argument("username")
+@click.option("--role", required=True, type=click.Choice(list(ROLES)))
+@click.password_option(help="Leave this out and type the password when asked.")
+@with_appcontext
+def create_user_cmd(username, role, password):
+    """Create an account. Needed once, for the first administrator."""
+    try:
+        accounts.create_user_cli(current_app.get_db(), username, password, role)
+    except accounts.AccountError as exc:
+        raise click.ClickException(str(exc))
+    click.echo(f"Created {username} ({ROLES[role]}).")
+
+
+@vc.command("set-password")
+@click.argument("username")
+@click.password_option(help="Leave this out and type the password when asked.")
+@with_appcontext
+def set_password_cmd(username, password):
+    """Set the password of an account that came from the inventory file."""
+    try:
+        accounts.set_password_cli(current_app.get_db(), username, password)
+    except accounts.AccountError as exc:
+        raise click.ClickException(str(exc))
+    click.echo(f"Password set for {username}.")
+
+
+@vc.command("load-demo")
+@with_appcontext
+def load_demo_cmd():
+    """Fill an EMPTY database with synthetic data and print one-time passwords."""
+    conn = current_app.get_db()
+    db.migrate(conn)
+    try:
+        passwords = demo.load(conn, Path(current_app.config["EVIDENCE_DIR"]), current_app.config["MAX_IMPORT_BYTES"])
+    except ValueError as exc:
+        raise click.ClickException(str(exc))
+    click.echo("Synthetic data loaded. These passwords are shown once:")
+    for username, password in passwords.items():
+        click.echo(f"  {username:<12} {password}")

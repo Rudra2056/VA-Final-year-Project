@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{{ case.case_key }}{% endblock %}
+{% block content %}
+{% set latest = case.decisions[-1] if case.decisions else none %}
+<section class="stack">
+  <p class="small"><a href="{{ url_for('cases.register') }}">All cases</a> / {{ case.case_key }}</p>
+  <h1>{{ case.condition_title }}</h1>
+  <p class="lead">Verdict: <span class="verdict {{ case.verdict or 'pending' }}">{{ verdicts.get(case.verdict, 'Pending review') }}</span>{% if latest %}, recorded {{ latest.decided_at|utc }} UTC by {{ latest.reviewer }}{% endif %}</p>
+</section>
+
+<div class="two">
+  <section class="panel">
+    <h2>Case details</h2>
+    <dl>
+      <dt>Asset</dt><dd>{{ case.asset_key }}, {{ case.asset_name }}</dd>
+      <dt>Service</dt><dd>{{ case.service_context }}</dd>
+      <dt>Condition</dt><dd>{{ case.condition_key }}</dd>
+      <dt>Assessment</dt><dd>{{ case.assessment_key }}</dd>
+      <dt>Reported severity</dt><dd>{{ (case.severity or 'unknown')|capitalize }}, from the scanner</dd>
+    </dl>
+    <h3>{{ case.observations|length }} source observation{{ '' if case.observations|length == 1 else 's' }}</h3>
+    <div class="scroll" tabindex="0" role="region" aria-label="Source observations"><table>
+      <thead><tr><th scope="col">Observed (UTC)</th><th scope="col">Source record</th></tr></thead>
+      <tbody>{% for o in case.observations %}<tr><td class="nowrap">{{ o.observed_at|utc }}{% if o.is_duplicate %}<br><span class="small">Linked duplicate</span>{% endif %}</td><td>{{ o.source_record_id }}<br><span class="small">{{ o.source }}, {{ o.file_name }}, {{ o.evidence_ref }}</span></td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="small">Two reports of the same warning are not proof that it is real.</p>
+  </section>
+
+  <section class="panel" id="history">
+    <h2>Decision history</h2>
+    {% if case.decisions %}
+    <ol class="history">{% for d in case.decisions %}<li class="{{ d.verdict }}">
+      <span class="verdict">D-{{ '%04d' % d.id }}, {{ verdicts[d.verdict] }}</span>
+      <span class="small">{{ d.decided_at|utc }} UTC, {{ d.reviewer }}{% if d.supersedes_id %}, replaces D-{{ '%04d' % d.supersedes_id }}{% endif %}</span>
+      <p class="prose">{{ d.rationale }}</p>
+      {% if d.missing_evidence %}<p class="prose"><strong>Missing:</strong> {{ d.missing_evidence }} <strong>Follow-up:</strong> {{ d.follow_up }}</p>{% endif %}
+      {% if d.evidence %}<p class="small">Evidence: {% for e in d.evidence %}EV-{{ '%04d' % e.id }} {{ e.title }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+    </li>{% endfor %}</ol>
+    {% else %}<p>No verdict has been recorded.</p>{% endif %}
+  </section>
+</div>
+
+<section class="stack" id="evidence">
+  <h2>Evidence</h2>
+  {% if case.evidence %}
+  <div class="scroll" tabindex="0" role="region" aria-label="Evidence"><table>
+    <thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Kind</th><th scope="col">Captured (UTC)</th><th scope="col">Added by</th><th scope="col">SHA-256</th></tr></thead>
+    <tbody>{% for e in case.evidence %}<tr><td class="nowrap">EV-{{ '%04d' % e.id }}</td><td>{{ e.title }}{% if actor.can('download_evidence') %}<br><a href="{{ url_for('cases.evidence', evidence_id=e.id) }}">Download {{ e.original_name }}</a>{% endif %}</td><td>{{ kinds.get(e.kind, e.kind) }}</td><td class="nowrap">{{ e.captured_at|utc }}</td><td>{{ e.username }}</td><td><code title="{{ e.sha256 }}">{{ e.sha256[:12] }}…</code></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>No evidence has been added to this case.</p>{% endif %}
+</section>
+
+{% if actor.can('record_verdict') %}
+<div class="two">
+  <section class="panel">
+    <h2>{{ 'Revise the verdict' if latest else 'Record a verdict' }}</h2>
+    <form method="post" action="{{ url_for('cases.decide', case_id=case.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="previous_id" value="{{ latest.id if latest else '' }}">
+      <fieldset><legend>Verdict</legend>
+        {% for key, hint in [('confirmed', 'the condition existed on this asset at the time of the scan'), ('false_positive', 'the condition was already absent at the time of the scan'), ('unverified', 'the evidence is missing, conflicting or from another date')] %}
+        <label class="choice"><input type="radio" name="verdict" value="{{ key }}" required{% if form.get('verdict') == key %} checked{% endif %}><span><strong>{{ verdicts[key] }}</strong>: {{ hint }}</span></label>
+        {% endfor %}
+      </fieldset>
+      <div class="field"><label for="rationale">Reason</label><textarea id="rationale" name="rationale" required aria-describedby="fixed-later">{{ form.get('rationale', '') }}</textarea>
+        <span class="small" id="fixed-later">If a fix was installed after the scan, the finding is Confirmed. A later fix does not make it a false positive.</span></div>
+      <fieldset><legend>Evidence cited (needed for Confirmed and False positive)</legend>
+        {% for e in case.evidence %}<label class="choice"><input type="checkbox" name="evidence" value="{{ e.id }}"{% if e.id|string in cited %} checked{% endif %}><span>EV-{{ '%04d' % e.id }} {{ e.title }}, captured {{ e.captured_at|utc }}</span></label>
+        {% else %}<p class="small">Add evidence first. Without it, only Unverified can be recorded.</p>{% endfor %}
+      </fieldset>
+      <fieldset><legend>Only for Unverified</legend>
+        <div class="field"><label for="missing">Which evidence is missing?</label><textarea id="missing" name="missing_evidence">{{ form.get('missing_evidence', '') }}</textarea></div>
+        <div class="field"><label for="follow">Who will follow it up?</label><select id="follow" name="follow_up_user_id"><option value="">Choose a person</option>{% for u in follow_up %}<option value="{{ u.id }}"{% if form.get('follow_up_user_id') == u.id|string %} selected{% endif %}>{{ u.username }}</option>{% endfor %}</select></div>
+      </fieldset>
+      <button>Record verdict</button>
+      <p class="small">A verdict cannot be edited or deleted. A new one is added after it.</p>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Add evidence</h2>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('cases.add_evidence', case_id=case.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="title">Title</label><input id="title" name="title" maxlength="200" required value="{{ form.get('title', '') }}"></div>
+      <div class="field"><label for="kind">Kind</label><select id="kind" name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}"{% if form.get('kind') == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="captured">Captured at (UTC)</label><input id="captured" name="captured_at" type="datetime-local" required value="{{ form.get('captured_at', '') }}"></div>
+      <div class="field"><label for="file">File, up to 5 MB</label><input id="file" name="file" type="file" required accept="{{ accept }}"></div>
+      <button class="quiet">Add evidence</button>
+      <p class="small">Remove passwords and keys first. Evidence is kept permanently and only analysts can download it.</p>
+    </form>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
